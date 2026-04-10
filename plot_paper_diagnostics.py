@@ -19,7 +19,7 @@ from smc_controller import SMCController
 
 
 FIG9_MAX_TIME_S = 3000.0
-FIG9_DIAGNOSTIC_TIME_S = 400.0
+FIG_DIAGNOSTIC_TIME_S = 6000.0
 FIG9_MAX_INTERNAL_STEP_S = 0.05
 FIG9_ALIGNMENT_TOL_DEG = 1.0
 FIG9_TRACK_TOL = 1.0e-3
@@ -343,6 +343,8 @@ def plot_fig10_like(history) -> None:
     axes[0, 0].axhline(-arg.rw.momentum_limit_per_wheel_nms, color="k", linestyle="--", linewidth=0.9)
     axes[0, 0].set_title("Wheel angular momentum")
     axes[0, 0].set_ylabel("[Nms]")
+    axes[0, 0].set_xlim(0.0, 6000.0)
+    axes[0, 0].set_ylim(-0.10, 0.10)
     axes[0, 0].grid(True, alpha=0.3)
     axes[0, 0].legend(ncol=2, fontsize=9)
 
@@ -352,15 +354,19 @@ def plot_fig10_like(history) -> None:
     axes[0, 1].axhline(-arg.rw.torque_limit_per_wheel_nm, color="k", linestyle="--", linewidth=0.9)
     axes[0, 1].set_title("Wheel torque")
     axes[0, 1].set_ylabel("[Nm]")
+    axes[0, 1].set_xlim(0.0, 6000.0)
+    axes[0, 1].set_ylim(-5.0e-3, 5.0e-3)
     axes[0, 1].grid(True, alpha=0.3)
     axes[0, 1].legend(ncol=2, fontsize=9)
 
     for idx, label in enumerate([r"$q_0$", r"$q_1$", r"$q_2$", r"$q_3$"]):
         axes[1, 0].plot(t, history.spacecraft_state[:, idx], linewidth=1.2, label=label)
-        axes[1, 0].plot(t, history.q_ref[:, idx], "--", linewidth=1.0, alpha=0.7)
-    axes[1, 0].set_title("Actual and reference quaternions")
+    axes[1, 0].axhline(0.0, color="k", linestyle=":", linewidth=0.8, alpha=0.5)
+    axes[1, 0].set_title("Satellite quaternion evolution")
     axes[1, 0].set_xlabel("Time [s]")
     axes[1, 0].set_ylabel("[-]")
+    axes[1, 0].set_xlim(0.0, 6000.0)
+    axes[1, 0].set_ylim(-1.0, 1.0)
     axes[1, 0].grid(True, alpha=0.3)
     axes[1, 0].legend(ncol=4, fontsize=9)
 
@@ -372,6 +378,8 @@ def plot_fig10_like(history) -> None:
     axes[1, 1].set_title("Sliding variable")
     axes[1, 1].set_xlabel("Time [s]")
     axes[1, 1].set_ylabel("[-]")
+    axes[1, 1].set_xlim(0.0, 6000.0)
+    axes[1, 1].set_ylim(-1.5e-3, 5.0e-4)
     axes[1, 1].grid(True, alpha=0.3)
     axes[1, 1].legend(fontsize=9)
 
@@ -587,14 +595,15 @@ def print_summary(
 def main() -> None:
     t0 = perf_counter()
     full_sim, no_fz_sim = build_simulators()
+    long_run_time_s = max(FIG9_MAX_TIME_S, FIG_DIAGNOSTIC_TIME_S)
     history_full_long = full_sim.run(
-        t_final=FIG9_MAX_TIME_S,
+        t_final=long_run_time_s,
         x_sc0=arg.x0,
         max_internal_step=FIG9_MAX_INTERNAL_STEP_S,
         integrator="rk4",
     )
     history_no_fz_long = no_fz_sim.run(
-        t_final=FIG9_MAX_TIME_S,
+        t_final=long_run_time_s,
         x_sc0=arg.x0,
         max_internal_step=FIG9_MAX_INTERNAL_STEP_S,
         integrator="rk4",
@@ -603,8 +612,8 @@ def main() -> None:
     history_full_fig9, fig9_full_info = prepare_fig9_history(history_full_long)
     history_no_fz_fig9, fig9_no_fz_info = prepare_fig9_history(history_no_fz_long)
 
-    history_full = slice_history_to_time(history_full_long, FIG9_DIAGNOSTIC_TIME_S)
-    history_no_fz = slice_history_to_time(history_no_fz_long, FIG9_DIAGNOSTIC_TIME_S)
+    history_full = slice_history_to_time(history_full_long, FIG_DIAGNOSTIC_TIME_S)
+    history_no_fz = slice_history_to_time(history_no_fz_long, FIG_DIAGNOSTIC_TIME_S)
 
     plot_fig9_like(history_full_fig9, history_no_fz_fig9)
     save_fig9_rotation(history_full_fig9, history_no_fz_fig9)

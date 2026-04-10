@@ -46,6 +46,8 @@ result/*.png
 result/*.json
 result/*.mat
 result/*.gif
+result/*.npz
+result/*.txt
 
 # Jupyter
 .ipynb_checkpoints/
